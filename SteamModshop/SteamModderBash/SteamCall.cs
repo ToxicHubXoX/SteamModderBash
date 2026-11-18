@@ -16,11 +16,6 @@ namespace SteamModderBash
 
             return false;
         }
-        public override static bool CheckAppInfo(string AppID)
-        {
-
-            return false;
-        }
 
     }
 }

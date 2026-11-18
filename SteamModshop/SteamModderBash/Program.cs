@@ -32,7 +32,7 @@ class Program
     static string username;
     static string password;
     static string authrityCode;
-    static string settingPath = AppDomain.CurrentDomain.BaseDirectory + "usersetting.json";
+    static string settingPath = AppDomain.CurrentDomain.BaseDirectory + "config.txt";
     static int Main(string[] args)
     {
         // Common options
@@ -53,36 +53,34 @@ class Program
             Description = "To use the steamSDK to complete command that by Steam Client."
         };
 
-        // upload options
         Option<string> appOption = new("--app", "-a")
         {
-            Description = ""
+            Description = "To specify the id of a app in command"
         };
         Option<string> pathOption = new("--path", "-P")
         {
-            Description = ""
+            Description = "To set the saving path of your mod"
         };
         Option<string> relyOption = new("--rely", "-r")
         {
-            Description = "",
+            Description = "To specify mods of your mod rely on",
             Required = true,
             AllowMultipleArgumentsPerToken = true
         };
-        Option<FileInfo> uploadSettingOption = new("--upload-setting", "-u")
-        {
-            Description = "",
-        };
         Option<FileInfo> discribeOption = new("--discribe", "-d")
         {
-            Description = "",
+            Description = "To set a simple discribe of your mod",
+        };
+        Option<FileInfo> uploadSettingOption = new("--upload-setting", "-u")
+        {
+            Description = "Using a upload setting file to upload your mod more detail",
         };
 
-        // workshop options
         Option<string> modOption = new("--mod", "-m")
         {
-            Description = "",
+            Description = "To specify the id of a mod in command",
         };
-        Option<string> infoOption = new("--info", "-i")
+        Option<bool> infoOption = new("--info", "-i")
         {
             Description = "",
         };
@@ -93,13 +91,27 @@ class Program
         rootCommand.Options.Add(SDKOption);
 
         Command setCommand = new("set", "To set the property values of default setting.");
-        Command uploadCommand = new("upload", "To upload the selected local project file.");
+        Command uploadCommand = new("upload", "To upload the selected local project file.") { pathOption, relyOption, discribeOption, uploadSettingOption };
         uploadCommand.Aliases.Add("update");
-        Command downloadCommand = new("download", "To set download the mod that you specify.");
-        Command workshopCommand = new("workshop", "")
+        Command downloadCommand = new("download", "To download the mod that you specified.") { modOption, pathOption };
+        Command workshopCommand = new("workshop", "To check existing info about you in the worksop you specified") { appOption, modOption, infoOption };
+
+        setCommand.SetAction(parseResult =>
         {
-            appOption
-        };
+            if (EnvCheck(parseResult, SettingOption) == false) ;
+        });
+        uploadCommand.SetAction(parseResult =>
+        {
+            if (EnvCheck(parseResult, SettingOption) == false) ;
+        });
+        downloadCommand.SetAction(parseResult =>
+        {
+            if (EnvCheck(parseResult, SettingOption) == false) ;
+        });
+        workshopCommand.SetAction(parseResult =>
+        {
+            if (EnvCheck(parseResult, SettingOption) == false) ;
+        });
 
         rootCommand.Subcommands.Add(setCommand);
         rootCommand.Subcommands.Add(uploadCommand);
@@ -111,13 +123,11 @@ class Program
 
         return parseResult.Invoke();
     }
-    static void EnvCheck()
+    static bool EnvCheck(ParseResult parseResult, Option<FileInfo> SettingOption)
     {
-        string programDirectory = AppDomain.CurrentDomain.BaseDirectory;
-
-        // Scan exclusively for JSON files
-        //string[] jsonFiles = Directory.GetFiles(programDirectory, "*.json", SearchOption.TopDirectoryOnly);
-         if (Directory.Exists(programDirectory+ "config.txt")) ReadSettingFile(programDirectory + "config.txt");
+        FileInfo extS = parseResult.GetValue(SettingOption);
+        if (extS != null) settingPath = extS.FullName;
+        return Directory.Exists(settingPath);
     }
     static void CommandSet()
     {
