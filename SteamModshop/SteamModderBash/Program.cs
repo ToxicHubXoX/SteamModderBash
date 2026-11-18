@@ -16,7 +16,6 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
 using System.Text;
-using System.Text.Json.Nodes;
 
 class Program
 {
@@ -34,10 +33,9 @@ class Program
     static string password;
     static string authrityCode;
     static string settingPath = AppDomain.CurrentDomain.BaseDirectory + "usersetting.json";
-
     static int Main(string[] args)
     {
-
+        // Common options
         Option<FileInfo> SettingOption = new("--setting", "-s")
         {
             Description = "To set a file path of environment in this time the command running."
@@ -50,28 +48,64 @@ class Program
         {
             Description = "To set password of the user in this time command running."
         };
-        Option<FileInfo> fileOption = new("--setting", "-s")
+        Option<bool> SDKOption = new("--SDK", "-S")
         {
-            Description = "To set a file path of environment in this time the command running."
+            Description = "To use the steamSDK to complete command that by Steam Client."
         };
+
+        // upload options
+        Option<string> appOption = new("--app", "-a")
+        {
+            Description = ""
+        };
+        Option<string> pathOption = new("--path", "-P")
+        {
+            Description = ""
+        };
+        Option<string> relyOption = new("--rely", "-r")
+        {
+            Description = "",
+            Required = true,
+            AllowMultipleArgumentsPerToken = true
+        };
+        Option<FileInfo> uploadSettingOption = new("--upload-setting", "-u")
+        {
+            Description = "",
+        };
+        Option<FileInfo> discribeOption = new("--discribe", "-d")
+        {
+            Description = "",
+        };
+
+        // workshop options
+        Option<string> modOption = new("--mod", "-m")
+        {
+            Description = "",
+        };
+        Option<string> infoOption = new("--info", "-i")
+        {
+            Description = "",
+        };
+
         rootCommand.Options.Add(SettingOption);
         rootCommand.Options.Add(userOption);
         rootCommand.Options.Add(passwordOption);
+        rootCommand.Options.Add(SDKOption);
 
         Command setCommand = new("set", "To set the property values of default setting.");
-        Command uploadCommand = new("upload", "To upload the selected local project file.")
+        Command uploadCommand = new("upload", "To upload the selected local project file.");
+        uploadCommand.Aliases.Add("update");
+        Command downloadCommand = new("download", "To set download the mod that you specify.");
+        Command workshopCommand = new("workshop", "")
         {
-            fileOption
-        }; 
-        Command downloadCommand = new("download", "set the property values of default setting.");
-        rootCommand.Subcommands.Add(setCommand);
+            appOption
+        };
 
-        rootCommand.SetAction(parseResult =>
-        {   
-            FileInfo parsedFile = parseResult.GetValue(fileOption);
-            if (parsedFile != null) ReadSettingFile(parsedFile);
-            return 0;
-        });
+        rootCommand.Subcommands.Add(setCommand);
+        rootCommand.Subcommands.Add(uploadCommand);
+        rootCommand.Subcommands.Add(downloadCommand);
+        rootCommand.Subcommands.Add(workshopCommand);
+
 
         ParseResult parseResult = rootCommand.Parse(args);
 
@@ -83,20 +117,25 @@ class Program
 
         // Scan exclusively for JSON files
         //string[] jsonFiles = Directory.GetFiles(programDirectory, "*.json", SearchOption.TopDirectoryOnly);
-         if (Directory.Exists(programDirectory+ "usersetting.json")) ReadSettingFile(programDirectory + "usersetting.json");
+         if (Directory.Exists(programDirectory+ "config.txt")) ReadSettingFile(programDirectory + "config.txt");
     }
     static void CommandSet()
     {
 
     }
-    static void ReadSettingFile(FileInfo file)
-    {
-        JsonNode setting = JsonNode.Parse(File.ReadAllText(file.FullName));
-        setting.Options;
-    }
     static void ReadSettingFile(string file)
     {
-        JsonNode setting = JsonNode.Parse(File.ReadAllText(file));
+        string[] settings = File.ReadAllLines(file);
+
+        foreach (string s in settings) configure(s);
+    }
+    static void configure(string setting)
+    {
+        string[] config = setting.Split('=');
+        if (config[0] == "user") { username = config[1]; return; }
+        if (config[0] == "password") { password = config[1]; return; }
+        if (config[0] == "auth") { authrityCode = config[1]; return; }
+        return;
     }
 }
 

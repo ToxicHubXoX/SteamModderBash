@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SteamModderBash", "SteamMod
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ModshopUI", "ModshopUI\ModshopUI.csproj", "{128AC77C-E657-B2B4-E575-E1731571C4F6}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Test", "Test\Test.csproj", "{A1A4DAFB-FAA1-4AC8-B83F-8933A4A965A2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{128AC77C-E657-B2B4-E575-E1731571C4F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{128AC77C-E657-B2B4-E575-E1731571C4F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{128AC77C-E657-B2B4-E575-E1731571C4F6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1A4DAFB-FAA1-4AC8-B83F-8933A4A965A2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1A4DAFB-FAA1-4AC8-B83F-8933A4A965A2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1A4DAFB-FAA1-4AC8-B83F-8933A4A965A2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1A4DAFB-FAA1-4AC8-B83F-8933A4A965A2}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

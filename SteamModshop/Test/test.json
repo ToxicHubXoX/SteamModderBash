@@ -1,0 +1,7 @@
+{
+  "testInt": 30,
+  "testString": "Testing",
+  "testJson": {
+    "testContent":  null
+  }
+}
