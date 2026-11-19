@@ -117,22 +117,25 @@ class Program
             bool UserPass = (result.GetResult(userOption) == null || result.GetResult(passwordOption) == null);
             bool AuthCode = (result.GetResult(authOption) == null);
 
-            if (SettingFile && UserPass && AuthCode) result.AddError("Please choose one way of options type to insert in [--setting], [--user, --password] and [--auth].");
+            if (SettingFile && UserPass && AuthCode) result.AddError("Please choose one way of options type to input in [--setting], [--user, --password] and [--auth].");
         };
         uploadCommand.Validators.Add(SettingSourceValidator);
         downloadCommand.Validators.Add(SettingSourceValidator);
         workshopCommand.Validators.Add(SettingSourceValidator);
 
-
-
-        setCommand.SetAction(parseResult =>
+        Action<ParseResult> ConfigureSetting = parseResult =>
         {
-            //argument setting
             if (parseResult.GetValue(userOption) != null && parseResult.GetValue(passwordOption) != null)
             { username = parseResult.GetValue(userOption); password = parseResult.GetValue(passwordOption); }
             if (parseResult.GetValue(authOption) != null)
             { authorityCode = parseResult.GetValue(authOption); }
             if (EnvCheck(parseResult, SettingOption)) ReadSettingFile(settingPath);
+        };
+
+        setCommand.SetAction(parseResult =>
+        {
+            //argument setting
+            ConfigureSetting(parseResult);
             SaveSetting();
             return 0;
         });
@@ -140,33 +143,21 @@ class Program
         {
             //login setting
             if (parseResult.GetValue(SDKOption)) SDKmode = parseResult.GetValue(SDKOption);
-            if (parseResult.GetValue(userOption) != null && parseResult.GetValue(passwordOption) != null) 
-            { username = parseResult.GetValue(userOption); password = parseResult.GetValue(passwordOption); }
-            if (parseResult.GetValue(authOption) != null)
-            { authorityCode = parseResult.GetValue(authOption); }
-            if (EnvCheck(parseResult, SettingOption)) ReadSettingFile(settingPath);
+            ConfigureSetting(parseResult);
 
         });
         downloadCommand.SetAction(parseResult =>
         {
             //login setting
             if (parseResult.GetValue(SDKOption)) SDKmode = parseResult.GetValue(SDKOption);
-            if (parseResult.GetValue(userOption) != null && parseResult.GetValue(passwordOption) != null)
-            { username = parseResult.GetValue(userOption); password = parseResult.GetValue(passwordOption); }
-            if (parseResult.GetValue(authOption) != null)
-            { authorityCode = parseResult.GetValue(authOption); }
-            if (EnvCheck(parseResult, SettingOption)) ReadSettingFile(settingPath);
+            ConfigureSetting(parseResult);
 
         });
         workshopCommand.SetAction(parseResult =>
         {
             //login setting
             if (parseResult.GetValue(SDKOption)) SDKmode = parseResult.GetValue(SDKOption);
-            if (parseResult.GetValue(userOption) != null && parseResult.GetValue(passwordOption) != null)
-            { username = parseResult.GetValue(userOption); password = parseResult.GetValue(passwordOption); }
-            if (parseResult.GetValue(authOption) != null)
-            { authorityCode = parseResult.GetValue(authOption); }
-            if (EnvCheck(parseResult, SettingOption)) ReadSettingFile(settingPath);
+            ConfigureSetting(parseResult);
 
         });
 
@@ -180,10 +171,6 @@ class Program
         ParseResult parseResult = rootCommand.Parse(args);
 
         return parseResult.Invoke();
-    }
-    static void OptionDismatchValidator(Option mainOption, Option[] dismatchOptions)
-    {
-
     }
     static bool EnvCheck(ParseResult parseResult, Option<FileInfo> SettingOption)
     {
