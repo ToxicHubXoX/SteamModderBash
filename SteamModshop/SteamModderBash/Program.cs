@@ -31,8 +31,9 @@ class Program
     static RootCommand rootCommand = new("A simple command for steam modder.");
     static string username;
     static string password;
-    static string authrityCode;
+    static string authorityCode;
     static string settingPath = AppDomain.CurrentDomain.BaseDirectory + "config.txt";
+    static bool SDKmode = false;
     static int Main(string[] args)
     {
         // Common options
@@ -48,9 +49,13 @@ class Program
         {
             Description = "To set password of the user in this time command running."
         };
+        Option<string> authOption = new("--auth", "-a")
+        {
+            Description = "To set the authority code in this time command running. (not complete)"
+        };
         Option<bool> SDKOption = new("--SDK", "-S")
         {
-            Description = "To use the steamSDK to complete command that by Steam Client."
+            Description = "To use the steamSDK to complete command that by Steam Client. (not complete)"
         };
 
         Option<string> appOption = new("--app", "-a")
@@ -84,6 +89,7 @@ class Program
         {
             Description = "",
         };
+        
 
         rootCommand.Options.Add(SettingOption);
         rootCommand.Options.Add(userOption);
@@ -93,30 +99,51 @@ class Program
         Command setCommand = new("set", "To set the property values of default setting.");
         Command uploadCommand = new("upload", "To upload the selected local project file.") { pathOption, relyOption, discribeOption, uploadSettingOption };
         uploadCommand.Aliases.Add("update");
-        Command downloadCommand = new("download", "To download the mod that you specified.") { modOption, pathOption };
-        Command workshopCommand = new("workshop", "To check existing info about you in the worksop you specified") { appOption, modOption, infoOption };
+        Command downloadCommand = new("download", "To download the mod that you specified. (not complete)") { modOption, pathOption };
+        Command workshopCommand = new("workshop", "To check existing info about you in the worksop you specified. (not complete)") { appOption, modOption, infoOption };
 
         setCommand.SetAction(parseResult =>
         {
-            if (EnvCheck(parseResult, SettingOption) == false) ;
         });
         uploadCommand.SetAction(parseResult =>
         {
-            if (EnvCheck(parseResult, SettingOption) == false) ;
+            //login setting
+            if (parseResult.GetValue(SDKOption)) SDKmode = parseResult.GetValue(SDKOption);
+            if (parseResult.GetValue(userOption) != null && parseResult.GetValue(passwordOption) != null) 
+            { username = parseResult.GetValue(userOption); password = parseResult.GetValue(passwordOption); }
+            if (parseResult.GetValue(authOption) != null)
+            { authorityCode = parseResult.GetValue(authOption); }
+            if (EnvCheck(parseResult, SettingOption) == false) ReadSettingFile(settingPath);
+
         });
         downloadCommand.SetAction(parseResult =>
         {
-            if (EnvCheck(parseResult, SettingOption) == false) ;
+            //login setting
+            if (parseResult.GetValue(SDKOption)) SDKmode = parseResult.GetValue(SDKOption);
+            if (parseResult.GetValue(userOption) != null && parseResult.GetValue(passwordOption) != null)
+            { username = parseResult.GetValue(userOption); password = parseResult.GetValue(passwordOption); }
+            if (parseResult.GetValue(authOption) != null)
+            { authorityCode = parseResult.GetValue(authOption); }
+            if (EnvCheck(parseResult, SettingOption) == false) ReadSettingFile(settingPath);
+
         });
         workshopCommand.SetAction(parseResult =>
         {
-            if (EnvCheck(parseResult, SettingOption) == false) ;
+            //login setting
+            if (parseResult.GetValue(SDKOption)) SDKmode = parseResult.GetValue(SDKOption);
+            if (parseResult.GetValue(userOption) != null && parseResult.GetValue(passwordOption) != null)
+            { username = parseResult.GetValue(userOption); password = parseResult.GetValue(passwordOption); }
+            if (parseResult.GetValue(authOption) != null)
+            { authorityCode = parseResult.GetValue(authOption); }
+            if (EnvCheck(parseResult, SettingOption) == false) ReadSettingFile(settingPath);
+
         });
 
         rootCommand.Subcommands.Add(setCommand);
         rootCommand.Subcommands.Add(uploadCommand);
         rootCommand.Subcommands.Add(downloadCommand);
         rootCommand.Subcommands.Add(workshopCommand);
+        
 
 
         ParseResult parseResult = rootCommand.Parse(args);
@@ -133,6 +160,10 @@ class Program
     {
 
     }
+    static void steamLogin()
+    {
+
+    }
     static void ReadSettingFile(string file)
     {
         string[] settings = File.ReadAllLines(file);
@@ -141,10 +172,11 @@ class Program
     }
     static void configure(string setting)
     {
+        if (setting.Length < 3) return;
         string[] config = setting.Split('=');
-        if (config[0] == "user") { username = config[1]; return; }
+        if (config[0] == "username") { username = config[1]; return; }
         if (config[0] == "password") { password = config[1]; return; }
-        if (config[0] == "auth") { authrityCode = config[1]; return; }
+        if (config[0] == "auth") { authorityCode = config[1]; return; }
         return;
     }
 }
