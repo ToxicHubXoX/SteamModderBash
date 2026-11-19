@@ -39,20 +39,24 @@ class Program
         // Common options
         Option<FileInfo> SettingOption = new("--setting", "-s")
         {
-            Description = "To set a file path of environment in this time the command running."
+            Description = "To set a file path of environment in this time the command running.",
+            Required = true
         };
         Option<string> userOption = new("--user", "-u")
         {
-            Description = "To set the username in this time command running."
+            Description = "To set the username in this time command running.",
+            Required = true
         };
         Option<string> passwordOption = new("--password", "-p")
         {
-            Description = "To set password of the user in this time command running."
+            Description = "To set password of the user in this time command running.",
+            Required = true
         };
         Option<string> authOption = new("--auth", "-a")
         {
             Description = "To set the authority code in this time command running. (not complete)"
         };
+        // Partially applicable
         Option<bool> SDKOption = new("--SDK", "-S")
         {
             Description = "To use the steamSDK to complete command that by Steam Client. (not complete)"
@@ -60,11 +64,13 @@ class Program
 
         Option<string> appOption = new("--app", "-a")
         {
-            Description = "To specify the id of a app in command"
+            Description = "To specify the id of a app in command",
+            Required = true
         };
         Option<string> pathOption = new("--path", "-P")
         {
-            Description = "To set the saving path of your mod"
+            Description = "To set the saving path of your mod",
+            Required = true
         };
         Option<string> relyOption = new("--rely", "-r")
         {
@@ -74,36 +80,61 @@ class Program
         };
         Option<FileInfo> discribeOption = new("--discribe", "-d")
         {
-            Description = "To set a simple discribe of your mod",
+            Description = "To set a simple discribe of your mod",,
+            Required = true
         };
         Option<FileInfo> uploadSettingOption = new("--upload-setting", "-u")
         {
-            Description = "Using a upload setting file to upload your mod more detail",
+            Description = "Using a upload setting file to upload your mod more detail",,
+            Required = true
         };
 
         Option<string> modOption = new("--mod", "-m")
         {
             Description = "To specify the id of a mod in command",
+            Required = true
         };
         Option<bool> infoOption = new("--info", "-i")
         {
-            Description = "",
+            Description = "(probably will build) to set a mark about info mode. IDK what that can using for "
         };
         
 
         rootCommand.Options.Add(SettingOption);
         rootCommand.Options.Add(userOption);
         rootCommand.Options.Add(passwordOption);
-        rootCommand.Options.Add(SDKOption);
+        rootCommand.Options.Add(authOption);
 
-        Command setCommand = new("set", "To set the property values of default setting.");
-        Command uploadCommand = new("upload", "To upload the selected local project file.") { pathOption, relyOption, discribeOption, uploadSettingOption };
+        Command setCommand = new("set", "To set the property values of default setting. \nCan using option to set base argument, and specify save path of configure file if using --file option ");
+        Command uploadCommand = new("upload", "To upload the selected local project file.") { pathOption, relyOption, discribeOption, uploadSettingOption, SDKOption };
         uploadCommand.Aliases.Add("update");
-        Command downloadCommand = new("download", "To download the mod that you specified. (not complete)") { modOption, pathOption };
-        Command workshopCommand = new("workshop", "To check existing info about you in the worksop you specified. (not complete)") { appOption, modOption, infoOption };
+        Command downloadCommand = new("download", "To download the mod that you specified. (not complete)") { modOption, pathOption, SDKOption };
+        Command workshopCommand = new("workshop", "To check existing info about you in the worksop you specified. (not complete)") { appOption, modOption, infoOption, SDKOption };
+
+        Action<CommandResult> SettingSourceValidator = result =>
+        {
+            bool SettingFile = (result.GetResult(SettingOption) == null);
+            bool UserPass = (result.GetResult(userOption) == null || result.GetResult(passwordOption) == null);
+            bool AuthCode = (result.GetResult(authOption) == null);
+
+            if (SettingFile && UserPass && AuthCode) result.AddError("Please choose one way of options type to insert in [--setting], [--user, --password] and [--auth].");
+        };
+        uploadCommand.Validators.Add(SettingSourceValidator);
+        downloadCommand.Validators.Add(SettingSourceValidator);
+        workshopCommand.Validators.Add(SettingSourceValidator);
+
+
 
         setCommand.SetAction(parseResult =>
         {
+            //argument setting
+            if (parseResult.GetValue(userOption) != null && parseResult.GetValue(passwordOption) != null)
+            { username = parseResult.GetValue(userOption); password = parseResult.GetValue(passwordOption); }
+            if (parseResult.GetValue(authOption) != null)
+            { authorityCode = parseResult.GetValue(authOption); }
+            if (EnvCheck(parseResult, SettingOption)) ReadSettingFile(settingPath);
+            SaveSetting();
+            return 0;
         });
         uploadCommand.SetAction(parseResult =>
         {
@@ -113,7 +144,7 @@ class Program
             { username = parseResult.GetValue(userOption); password = parseResult.GetValue(passwordOption); }
             if (parseResult.GetValue(authOption) != null)
             { authorityCode = parseResult.GetValue(authOption); }
-            if (EnvCheck(parseResult, SettingOption) == false) ReadSettingFile(settingPath);
+            if (EnvCheck(parseResult, SettingOption)) ReadSettingFile(settingPath);
 
         });
         downloadCommand.SetAction(parseResult =>
@@ -124,7 +155,7 @@ class Program
             { username = parseResult.GetValue(userOption); password = parseResult.GetValue(passwordOption); }
             if (parseResult.GetValue(authOption) != null)
             { authorityCode = parseResult.GetValue(authOption); }
-            if (EnvCheck(parseResult, SettingOption) == false) ReadSettingFile(settingPath);
+            if (EnvCheck(parseResult, SettingOption)) ReadSettingFile(settingPath);
 
         });
         workshopCommand.SetAction(parseResult =>
@@ -135,7 +166,7 @@ class Program
             { username = parseResult.GetValue(userOption); password = parseResult.GetValue(passwordOption); }
             if (parseResult.GetValue(authOption) != null)
             { authorityCode = parseResult.GetValue(authOption); }
-            if (EnvCheck(parseResult, SettingOption) == false) ReadSettingFile(settingPath);
+            if (EnvCheck(parseResult, SettingOption)) ReadSettingFile(settingPath);
 
         });
 
@@ -150,6 +181,10 @@ class Program
 
         return parseResult.Invoke();
     }
+    static void OptionDismatchValidator(Option mainOption, Option[] dismatchOptions)
+    {
+
+    }
     static bool EnvCheck(ParseResult parseResult, Option<FileInfo> SettingOption)
     {
         FileInfo extS = parseResult.GetValue(SettingOption);
@@ -160,7 +195,7 @@ class Program
     {
 
     }
-    static void steamLogin()
+    static void SteamLogin()
     {
 
     }
@@ -178,6 +213,15 @@ class Program
         if (config[0] == "password") { password = config[1]; return; }
         if (config[0] == "auth") { authorityCode = config[1]; return; }
         return;
+    }
+    static void SaveSetting()
+    {
+        string[] lines = { };
+        if (username != null) lines.Append("username" + '=' + username);
+        if (password != null) lines.Append("password" + '=' + password);
+        if (authorityCode != null) lines.Append("auth" + '=' + authorityCode);
+
+        File.WriteAllLines(settingPath, lines);
     }
 }
 
