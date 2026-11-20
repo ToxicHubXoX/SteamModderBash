@@ -15,7 +15,6 @@
 //using SteamModderBash;
 using System.CommandLine;
 using System.CommandLine.Parsing;
-using System.Text;
 
 class Program
 {
@@ -29,9 +28,9 @@ class Program
     */
 
     static RootCommand rootCommand = new("A simple command for steam modder.");
-    static string username;
-    static string password;
-    static string authorityCode;
+    static string? username;
+    static string? password;
+    static string? authorityCode;
     static string settingPath = AppDomain.CurrentDomain.BaseDirectory + "config.txt";
     static bool SDKmode = false;
     static int Main(string[] args)
@@ -78,14 +77,14 @@ class Program
             Required = true,
             AllowMultipleArgumentsPerToken = true
         };
-        Option<FileInfo> discribeOption = new("--discribe", "-d")
+        Option<string> describeOption = new("--describe", "-d")
         {
-            Description = "To set a simple discribe of your mod",,
+            Description = "To set a simple describe of your mod",
             Required = true
         };
         Option<FileInfo> uploadSettingOption = new("--upload-setting", "-u")
         {
-            Description = "Using a upload setting file to upload your mod more detail",,
+            Description = "Using a upload setting file to upload your mod more detail",
             Required = true
         };
 
@@ -106,7 +105,7 @@ class Program
         rootCommand.Options.Add(authOption);
 
         Command setCommand = new("set", "To set the property values of default setting. \nCan using option to set base argument, and specify save path of configure file if using --file option ");
-        Command uploadCommand = new("upload", "To upload the selected local project file.") { pathOption, relyOption, discribeOption, uploadSettingOption, SDKOption };
+        Command uploadCommand = new("upload", "To upload the selected local project file.") { pathOption, relyOption, describeOption, uploadSettingOption, SDKOption };
         uploadCommand.Aliases.Add("update");
         Command downloadCommand = new("download", "To download the mod that you specified. (not complete)") { modOption, pathOption, SDKOption };
         Command workshopCommand = new("workshop", "To check existing info about you in the worksop you specified. (not complete)") { appOption, modOption, infoOption, SDKOption };
@@ -116,13 +115,15 @@ class Program
             bool SettingFile = (result.GetResult(SettingOption) == null);
             bool UserPass = (result.GetResult(userOption) == null || result.GetResult(passwordOption) == null);
             bool AuthCode = (result.GetResult(authOption) == null);
+            SDKmode = result.GetValue(SDKOption);
 
-            if (SettingFile && UserPass && AuthCode) result.AddError("Please choose one way of options type to input in [--setting], [--user, --password] and [--auth].");
+            if (SettingFile && UserPass && AuthCode && SDKmode) result.AddError("Please choose one way of options type to input in [--setting], [--user, --password], [--auth] and [--SDK].");
         };
         uploadCommand.Validators.Add(SettingSourceValidator);
         downloadCommand.Validators.Add(SettingSourceValidator);
         workshopCommand.Validators.Add(SettingSourceValidator);
 
+        // reuse lambda part
         Action<ParseResult> ConfigureSetting = parseResult =>
         {
             if (parseResult.GetValue(userOption) != null && parseResult.GetValue(passwordOption) != null)
@@ -142,22 +143,19 @@ class Program
         uploadCommand.SetAction(parseResult =>
         {
             //login setting
-            if (parseResult.GetValue(SDKOption)) SDKmode = parseResult.GetValue(SDKOption);
-            ConfigureSetting(parseResult);
+            if (!SDKmode) ConfigureSetting(parseResult);
 
         });
         downloadCommand.SetAction(parseResult =>
         {
             //login setting
-            if (parseResult.GetValue(SDKOption)) SDKmode = parseResult.GetValue(SDKOption);
-            ConfigureSetting(parseResult);
+            if (!SDKmode) ConfigureSetting(parseResult);
 
         });
         workshopCommand.SetAction(parseResult =>
         {
             //login setting
-            if (parseResult.GetValue(SDKOption)) SDKmode = parseResult.GetValue(SDKOption);
-            ConfigureSetting(parseResult);
+            if (!SDKmode) ConfigureSetting(parseResult);
 
         });
 
@@ -174,7 +172,7 @@ class Program
     }
     static bool EnvCheck(ParseResult parseResult, Option<FileInfo> SettingOption)
     {
-        FileInfo extS = parseResult.GetValue(SettingOption);
+        FileInfo? extS = parseResult.GetValue(SettingOption);
         if (extS != null) settingPath = extS.FullName;
         return Directory.Exists(settingPath);
     }
