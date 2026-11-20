@@ -13,6 +13,7 @@
  *  needed function: updateModFIle(SDK-UGC), 
  */
 //using SteamModderBash;
+using Steamworks;
 using System.CommandLine;
 using System.CommandLine.Parsing;
 
@@ -61,41 +62,41 @@ class Program
             Description = "To use the steamSDK to complete command that by Steam Client. (not complete)"
         };
 
-        Option<string> appOption = new("--app", "-a")
+        Option<uint> appOption = new("--app", "-a")
         {
-            Description = "To specify the id of a app in command",
+            Description = "To specify the id of a app in command.",
             Required = true
         };
         Option<string> pathOption = new("--path", "-P")
         {
-            Description = "To set the saving path of your mod",
+            Description = "To set the saving path of your mod.",
             Required = true
         };
-        Option<string> relyOption = new("--rely", "-r")
+        Option<ulong> relyOption = new("--rely", "-r")
         {
-            Description = "To specify mods of your mod rely on",
+            Description = "To specify mods of your mod rely on.",
             Required = true,
             AllowMultipleArgumentsPerToken = true
         };
         Option<string> describeOption = new("--describe", "-d")
         {
-            Description = "To set a simple describe of your mod",
+            Description = "To set a simple describe of your mod.",
             Required = true
         };
         Option<FileInfo> uploadSettingOption = new("--upload-setting", "-u")
         {
-            Description = "Using a upload setting file to upload your mod more detail",
+            Description = "Using a upload setting file to upload your mod more detail.",
             Required = true
         };
 
-        Option<string> modOption = new("--mod", "-m")
+        Option<ulong> modOption = new("--mod", "-m")
         {
-            Description = "To specify the id of a mod in command",
+            Description = "To specify the id of a mod in command.",
             Required = true
         };
         Option<bool> infoOption = new("--info", "-i")
         {
-            Description = "(probably will build) to set a mark about info mode. IDK what that can using for "
+            Description = "(probably will build) to set a mark about info mode. IDK what that can using for. "
         };
         
 
@@ -104,11 +105,26 @@ class Program
         rootCommand.Options.Add(passwordOption);
         rootCommand.Options.Add(authOption);
 
-        Command setCommand = new("set", "To set the property values of default setting. \nCan using option to set base argument, and specify save path of configure file if using --file option ");
-        Command uploadCommand = new("upload", "To upload the selected local project file.") { pathOption, relyOption, describeOption, uploadSettingOption, SDKOption };
+        Command setCommand = new("set", """
+            To set the property values of default setting. 
+            Can using option to set base argument, and specify save path of configure file if using --file option.
+            The following example mean set the [username] and [password] to file in [saveFile/settingFile]. 
+
+            Example: smb set -u [usename] -p [password] -s [saveFile/settingFile] 
+            """);
+        Command uploadCommand = new("upload", """
+            To upload the selected local project file. 
+            """) 
+        { pathOption, relyOption, describeOption, uploadSettingOption, SDKOption };
         uploadCommand.Aliases.Add("update");
-        Command downloadCommand = new("download", "To download the mod that you specified. (not complete)") { modOption, pathOption, SDKOption };
-        Command workshopCommand = new("workshop", "To check existing info about you in the worksop you specified. (not complete)") { appOption, modOption, infoOption, SDKOption };
+        Command downloadCommand = new("download", """
+            To download the mod that you specified. (not complete)
+            """)
+        { appOption, modOption, pathOption, SDKOption };
+        Command workshopCommand = new("workshop", """
+            To check existing info about you in the worksop you specified. (not complete)
+            """) 
+        { appOption, modOption, infoOption, SDKOption };
 
         Action<CommandResult> SettingSourceValidator = result =>
         {
@@ -144,12 +160,26 @@ class Program
         {
             //login setting
             if (!SDKmode) ConfigureSetting(parseResult);
+            try
+            {
+                SteamClient.Init(parseResult.GetValue(appOption));
+            }
+            catch (System.Exception e)
+            {
+                // Couldn't init for some reason (steam is closed etc)
+            }
 
         });
         downloadCommand.SetAction(parseResult =>
         {
             //login setting
             if (!SDKmode) ConfigureSetting(parseResult);
+
+            DownloadMod(
+                parseResult.GetValue(appOption),
+                parseResult.GetValue(modOption), 
+                parseResult.GetValue(pathOption)
+                );
 
         });
         workshopCommand.SetAction(parseResult =>
@@ -165,10 +195,15 @@ class Program
         rootCommand.Subcommands.Add(workshopCommand);
         
 
-
         ParseResult parseResult = rootCommand.Parse(args);
 
         return parseResult.Invoke();
+    }
+    static async void DownloadMod(uint appid, ulong modId, string? copypath)
+    {
+        SteamClient.Init(appid);
+        SteamUGC.Download(modId);
+        SteamClient.Shutdown();
     }
     static bool EnvCheck(ParseResult parseResult, Option<FileInfo> SettingOption)
     {
@@ -194,9 +229,10 @@ class Program
     {
         if (setting.Length < 3) return;
         string[] config = setting.Split('=');
-        if (config[0] == "username") { username = config[1]; return; }
-        if (config[0] == "password") { password = config[1]; return; }
-        if (config[0] == "auth") { authorityCode = config[1]; return; }
+        config[0] = config[0].Trim();
+        if (config[0] == "username") { username = config[1].Trim(); return; }
+        if (config[0] == "password") { password = config[1].Trim(); return; }
+        if (config[0] == "auth") { authorityCode = config[1].Trim(); return; }
         return;
     }
     static void SaveSetting()
