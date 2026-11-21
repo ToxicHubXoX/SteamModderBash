@@ -19,14 +19,7 @@ using System.CommandLine.Parsing;
 
 class Program
 {
-    /*
-    enum EnvMode
-    {
-        NoSetting = 0,
-        Setting = 1
-    }
-    static EnvMode envmode = EnvMode.NoSetting;
-    */
+    // This program just need simple function, dont over design
 
     static RootCommand rootCommand = new("A simple command for steam modder.");
     static string? username;
@@ -35,7 +28,6 @@ class Program
     static string settingPath = AppDomain.CurrentDomain.BaseDirectory + "config.txt";
     static int Main(string[] args)
     {
-        // Common options
         Option<FileInfo> SettingOption = new("--setting", "-s")
         {
             Description = "To set a file path of environment in this time the command running.",
@@ -82,6 +74,11 @@ class Program
             Description = "Using a upload setting file to upload your mod more detail.",
             Required = true
         };
+        Option<string> SteamLibraryOption = new("--steam-library", "-l")
+        {
+            Description = "",
+            Required = true
+        };
 
         Option<ulong> modOption = new("--mod", "-m")
         {
@@ -126,7 +123,7 @@ class Program
             bool UserPass = (result.GetResult(userOption) == null || result.GetResult(passwordOption) == null);
             bool AuthCode = (result.GetResult(authOption) == null);
 
-            if (SettingFile && UserPass && AuthCode && SDKmode) result.AddError("Please choose one way of options type to input in [--setting], [--user, --password], [--auth] and [--SDK].");
+            if (SettingFile && UserPass && AuthCode) result.AddError("Please choose one way of options type to input in [--setting], [--user, --password], [--auth] and [--SDK].");
         };
         uploadCommand.Validators.Add(SettingSourceValidator);
         downloadCommand.Validators.Add(SettingSourceValidator);
@@ -159,7 +156,6 @@ class Program
             }
             catch (System.Exception e)
             {
-                // Couldn't init for some reason (steam is closed etc)
             }
 
         });
@@ -171,7 +167,8 @@ class Program
             DownloadMod(
                 parseResult.GetValue(appOption),
                 parseResult.GetValue(modOption), 
-                parseResult.GetValue(pathOption)
+                parseResult.GetValue(pathOption),
+                parseResult.GetValue(SteamLibraryOption)
                 );
 
         });
@@ -192,12 +189,24 @@ class Program
 
         return parseResult.Invoke();
     }
-    static  void DownloadMod(uint appid, ulong modId, string? copypath)
+    static void DownloadMod(uint appid, ulong modId, string? copypath, string? librarypath)
     {
-        SteamClient.Init(appid);
+        try
+        {
+            SteamClient.Init(appid);
+        }
+        catch (System.Exception e)
+        {
+           
+        }
+
+        if (librarypath == null || File.Exists(librarypath)) librarypath = @"C:\SteamLibary\";
         SteamUGC.Download(modId);
 
-        if(copypath != null) MoveModFile(appid, modId, copypath);
+        if (copypath != null) 
+        { 
+            MoveModFile(appid, modId, copypath, librarypath);
+        }
 
         SteamClient.Shutdown(); 
     }
@@ -225,22 +234,20 @@ class Program
     }
     static void SaveSetting()
     {
-        string[] lines = { };
+        string[] lines = [];
         if (username != null) lines.Append("username" + '=' + username);
         if (password != null) lines.Append("password" + '=' + password);
         if (authorityCode != null) lines.Append("auth" + '=' + authorityCode);
 
         File.WriteAllLines(settingPath, lines);
     }
-    static string FindLocalSteamLibrary(uint appID)
+    static void MoveModFile(uint appID, ulong modID, string movePath, string steamLibrary)
     {
-        return "";
-    }
-    static void MoveModFile(uint appID, ulong modID, string movePath, string steamLibrary = """C:\SteamLibary\""")
-    {
-        string Opath = steamLibrary + """SteamLibrary\steamapps\workshop\content\""" + $"{appID}\\{modID}";
+        string Opath = steamLibrary + @"steamapps\workshop\content\" + $"{appID}\\{modID}";
 
-        // move file from Opath to movePath;
+        if (movePath.Last() != '\\') movePath += "\\";
+
+        File.Move(Opath, movePath+$"{modID}");
     }
 }
 
