@@ -33,7 +33,6 @@ class Program
     static string? password;
     static string? authorityCode;
     static string settingPath = AppDomain.CurrentDomain.BaseDirectory + "config.txt";
-    static bool SDKmode = false;
     static int Main(string[] args)
     {
         // Common options
@@ -55,11 +54,6 @@ class Program
         Option<string> authOption = new("--auth", "-a")
         {
             Description = "To set the authority code in this time command running. (not complete)"
-        };
-        // Partially applicable
-        Option<bool> SDKOption = new("--SDK", "-S")
-        {
-            Description = "To use the steamSDK to complete command that by Steam Client. (not complete)"
         };
 
         Option<uint> appOption = new("--app", "-a")
@@ -115,23 +109,22 @@ class Program
         Command uploadCommand = new("upload", """
             To upload the selected local project file. 
             """) 
-        { pathOption, relyOption, describeOption, uploadSettingOption, SDKOption };
+        { pathOption, relyOption, describeOption, uploadSettingOption };
         uploadCommand.Aliases.Add("update");
         Command downloadCommand = new("download", """
             To download the mod that you specified. (not complete)
             """)
-        { appOption, modOption, pathOption, SDKOption };
+        { appOption, modOption, pathOption };
         Command workshopCommand = new("workshop", """
             To check existing info about you in the worksop you specified. (not complete)
             """) 
-        { appOption, modOption, infoOption, SDKOption };
+        { appOption, modOption, infoOption };
 
         Action<CommandResult> SettingSourceValidator = result =>
         {
             bool SettingFile = (result.GetResult(SettingOption) == null);
             bool UserPass = (result.GetResult(userOption) == null || result.GetResult(passwordOption) == null);
             bool AuthCode = (result.GetResult(authOption) == null);
-            SDKmode = result.GetValue(SDKOption);
 
             if (SettingFile && UserPass && AuthCode && SDKmode) result.AddError("Please choose one way of options type to input in [--setting], [--user, --password], [--auth] and [--SDK].");
         };
@@ -159,7 +152,7 @@ class Program
         uploadCommand.SetAction(parseResult =>
         {
             //login setting
-            if (!SDKmode) ConfigureSetting(parseResult);
+            ConfigureSetting(parseResult);
             try
             {
                 SteamClient.Init(parseResult.GetValue(appOption));
@@ -173,7 +166,7 @@ class Program
         downloadCommand.SetAction(parseResult =>
         {
             //login setting
-            if (!SDKmode) ConfigureSetting(parseResult);
+            ConfigureSetting(parseResult);
 
             DownloadMod(
                 parseResult.GetValue(appOption),
@@ -185,7 +178,7 @@ class Program
         workshopCommand.SetAction(parseResult =>
         {
             //login setting
-            if (!SDKmode) ConfigureSetting(parseResult);
+            ConfigureSetting(parseResult);
 
         });
 
@@ -199,25 +192,20 @@ class Program
 
         return parseResult.Invoke();
     }
-    static async void DownloadMod(uint appid, ulong modId, string? copypath)
+    static  void DownloadMod(uint appid, ulong modId, string? copypath)
     {
         SteamClient.Init(appid);
         SteamUGC.Download(modId);
-        SteamClient.Shutdown();
+
+        if(copypath != null) MoveModFile(appid, modId, copypath);
+
+        SteamClient.Shutdown(); 
     }
     static bool EnvCheck(ParseResult parseResult, Option<FileInfo> SettingOption)
     {
         FileInfo? extS = parseResult.GetValue(SettingOption);
         if (extS != null) settingPath = extS.FullName;
         return Directory.Exists(settingPath);
-    }
-    static void CommandSet()
-    {
-
-    }
-    static void SteamLogin()
-    {
-
     }
     static void ReadSettingFile(string file)
     {
@@ -243,6 +231,16 @@ class Program
         if (authorityCode != null) lines.Append("auth" + '=' + authorityCode);
 
         File.WriteAllLines(settingPath, lines);
+    }
+    static string FindLocalSteamLibrary(uint appID)
+    {
+        return "";
+    }
+    static void MoveModFile(uint appID, ulong modID, string movePath, string steamLibrary = """C:\SteamLibary\""")
+    {
+        string Opath = steamLibrary + """SteamLibrary\steamapps\workshop\content\""" + $"{appID}\\{modID}";
+
+        // move file from Opath to movePath;
     }
 }
 
