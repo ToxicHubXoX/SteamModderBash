@@ -89,7 +89,11 @@ class Program
         {
             Description = "(probably will build) to set a mark about info mode. IDK what that can using for. "
         };
-        
+        Option<bool> EndFlagOption = new("--end-flag", "-e")
+        {
+            Description = "(probably will build) to set a mark about info mode. IDK what that can using for. "
+        };
+
 
         rootCommand.Options.Add(SettingOption);
         rootCommand.Options.Add(userOption);
@@ -171,6 +175,7 @@ class Program
                 parseResult.GetValue(SteamLibraryOption)
                 );
 
+            return 0;
         });
         workshopCommand.SetAction(parseResult =>
         {
@@ -241,13 +246,24 @@ class Program
 
         File.WriteAllLines(settingPath, lines);
     }
-    static void MoveModFile(uint appID, ulong modID, string movePath, string steamLibrary)
+    static async void MoveModFile(uint appID, ulong modID, string movePath, string steamLibrary)
     {
+        await WaitDownloadEnd();
         string Opath = steamLibrary + @"steamapps\workshop\content\" + $"{appID}\\{modID}";
 
         if (movePath.Last() != '\\') movePath += "\\";
-
-        File.Move(Opath, movePath+$"{modID}");
+        Directory.Move(Opath, movePath+$"{modID}");
+    }
+    static async Task<bool> WaitDownloadEnd()
+    {
+        int timeout_count = 0;
+        while(true)
+        {
+            if () timeout_count++;
+            if (timeout_count == 50) break;
+            if () break;
+        }
+        return true;
     }
 }
 
