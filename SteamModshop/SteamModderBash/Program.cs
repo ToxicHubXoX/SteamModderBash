@@ -259,9 +259,10 @@ class Program
         int timeout_count = 0;
         while(true)
         {
-            if () timeout_count++;
+            if (SteamUGC.OnDownloadItemResult) timeout_count++;
             if (timeout_count == 50) break;
             if () break;
+            
         }
         return true;
     }
