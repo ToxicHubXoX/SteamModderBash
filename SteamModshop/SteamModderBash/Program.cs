@@ -58,7 +58,7 @@ class Program
             Description = "To set the saving path of your mod.",
             Required = true
         };
-        Option<ulong> relyOption = new("--rely", "-r")
+        Option<ulong[]> relyOption = new("--rely", "-r")
         {
             Description = "To specify mods of your mod rely on.",
             Required = true,
@@ -154,13 +154,12 @@ class Program
         {
             //login setting
             ConfigureSetting(parseResult);
-            try
-            {
-                SteamClient.Init(parseResult.GetValue(appOption));
-            }
-            catch (System.Exception e)
-            {
-            }
+            UploadMod(
+                parseResult.GetValue(appOption),
+                parseResult.GetValue(pathOption),
+                parseResult.GetValue(relyOption),
+                parseResult.GetValue(describeOption)
+                );
 
         });
         downloadCommand.SetAction(parseResult =>
@@ -194,27 +193,33 @@ class Program
 
         return parseResult.Invoke();
     }
-    static void DownloadMod(uint appid, ulong modId, string? copypath, string? librarypath)
+    static uint UploadMod(uint appID, string? uploadpath, ulong[]? relyID, string? describe)
     {
-        try
-        {
-            SteamClient.Init(appid);
-        }
-        catch (System.Exception e)
-        {
-           
-        }
+        uint modID;
+        SteamClient.Init(appID);
+
+        SteamClient.Shutdown();
+        return modID;
+    }
+    static void DownloadMod(uint appID, ulong modID, string? copypath, string? librarypath)
+    {
+        SteamClient.Init(appID);
 
         if (librarypath == null || File.Exists(librarypath)) librarypath = @"C:\SteamLibary\";
-        SteamUGC.Download(modId);
 
         if (copypath != null) 
         { 
-            MoveModFile(appid, modId, copypath, librarypath);
+            SteamUGC.DownloadAsync(modID);
+            MoveModFile(appID, modID, copypath, librarypath);
         }
-
-        SteamClient.Shutdown(); 
+        else SteamUGC.Download(modID);
+        SteamClient.Shutdown();
     }
+    static void CheckWorkshop()
+    {
+
+    }
+
     static bool EnvCheck(ParseResult parseResult, Option<FileInfo> SettingOption)
     {
         FileInfo? extS = parseResult.GetValue(SettingOption);
@@ -248,23 +253,10 @@ class Program
     }
     static async void MoveModFile(uint appID, ulong modID, string movePath, string steamLibrary)
     {
-        await WaitDownloadEnd();
         string Opath = steamLibrary + @"steamapps\workshop\content\" + $"{appID}\\{modID}";
 
         if (movePath.Last() != '\\') movePath += "\\";
         Directory.Move(Opath, movePath+$"{modID}");
-    }
-    static async Task<bool> WaitDownloadEnd()
-    {
-        int timeout_count = 0;
-        while(true)
-        {
-            if (SteamUGC.OnDownloadItemResult) timeout_count++;
-            if (timeout_count == 50) break;
-            if () break;
-            
-        }
-        return true;
     }
 }
 
