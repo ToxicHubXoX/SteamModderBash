@@ -172,14 +172,17 @@ class Program
             //login setting
             ConfigureSetting(parseResult);
             uint appID = parseResult.GetValue(appOption);
-            string? uploadPath = parseResult.GetValue(pathOption);
+            string uploadPath = parseResult.GetValue(pathOption);
+            string title = parseResult.GetValue(pathOption);
+            string describe = parseResult.GetValue(pathOption);
+
             UploadMod(
-                parseResult.GetValue(appOption),
-                parseResult.GetValue(pathOption), 
+                appID,
+                uploadPath,
+                title,
+                describe,
                 parseResult.GetValue(relyOption),
                 parseResult.GetValue(tagOption),
-                parseResult.GetValue(titleOption),
-                parseResult.GetValue(describeOption),
                 parseResult.GetValue(modOption)
                 );
 
@@ -228,25 +231,26 @@ class Program
             Console.WriteLine(value);
         }
     }
-    static async void UploadMod(uint appID, string? uploadpath, ulong[]? relyID, string[]? tags, string? title, string? describe, ulong UmodID)
+    static async void UploadMod(uint appID, string uploadpath, string title, string describe, ulong[]? relyIDs, string[]? tags, ulong UmodID)
     {
         SteamClient.Init(appID);
-        if (UmodID != 0) 
+        Editor mod;
+        Item modI;
+
+        if (UmodID != 0)
         {
-            var mod = new Editor(UmodID)
+            mod = new Editor(UmodID);
+        }
+        else mod = Editor.NewCommunityFile
                           .ForAppId(appID)
                           .WithTitle(title)
                           .WithDescription(describe)
                           .WithContent(uploadpath);
-        }
-        else
-        {
-            var mod = Editor.NewCommunityFile
-                          .ForAppId(appID)
-                          .WithTitle(title)
-                          .WithDescription(describe)
-                          .WithContent(uploadpath);
-        }
+        if (tags != null) foreach (var tag in tags) mod.WithTag(tag);
+
+        await mod.SubmitAsync();
+        modI = new Item(UmodID);
+        if (relyIDs != null) foreach (var relyID in relyIDs) await modI.AddDependency(relyID);
 
         SteamClient.Shutdown();
         return;
