@@ -14,8 +14,10 @@
  */
 //using SteamModderBash;
 using Steamworks;
+using Steamworks.Ugc;
 using System.CommandLine;
 using System.CommandLine.Parsing;
+using System.IO.MemoryMappedFiles;
 
 class Program
 {
@@ -47,6 +49,10 @@ class Program
         {
             Description = "To set the authority code in this time command running. (not complete)"
         };
+        Option<string> IPCOption = new("--IPC", "-I")
+        {
+            Description = "(not complete)"
+        };
 
         Option<uint> appOption = new("--app", "-a")
         {
@@ -64,6 +70,17 @@ class Program
             Required = true,
             AllowMultipleArgumentsPerToken = true
         };
+        Option<string[]> tagOption = new("--tag", "-t")
+        {
+            Description = "To specify mods of your mod rely on.",
+            Required = true,
+            AllowMultipleArgumentsPerToken = true
+        };
+        Option<string> titleOption = new("--title", "-t")
+        {
+            Description = "To set a title of your mod.",
+            Required = true
+        };
         Option<string> describeOption = new("--describe", "-d")
         {
             Description = "To set a simple describe of your mod.",
@@ -72,7 +89,6 @@ class Program
         Option<FileInfo> uploadSettingOption = new("--upload-setting", "-u")
         {
             Description = "Using a upload setting file to upload your mod more detail.",
-            Required = true
         };
         Option<string> SteamLibraryOption = new("--steam-library", "-l")
         {
@@ -99,6 +115,7 @@ class Program
         rootCommand.Options.Add(userOption);
         rootCommand.Options.Add(passwordOption);
         rootCommand.Options.Add(authOption);
+        rootCommand.Options.Add(IPCOption);
 
         Command setCommand = new("set", """
             To set the property values of default setting. 
@@ -110,7 +127,7 @@ class Program
         Command uploadCommand = new("upload", """
             To upload the selected local project file. 
             """) 
-        { pathOption, relyOption, describeOption, uploadSettingOption };
+        { pathOption, relyOption, tagOption, titleOption, describeOption, uploadSettingOption, modOption };
         uploadCommand.Aliases.Add("update");
         Command downloadCommand = new("download", """
             To download the mod that you specified. (not complete)
@@ -154,11 +171,16 @@ class Program
         {
             //login setting
             ConfigureSetting(parseResult);
+            uint appID = parseResult.GetValue(appOption);
+            string? uploadPath = parseResult.GetValue(pathOption);
             UploadMod(
                 parseResult.GetValue(appOption),
-                parseResult.GetValue(pathOption),
+                parseResult.GetValue(pathOption), 
                 parseResult.GetValue(relyOption),
-                parseResult.GetValue(describeOption)
+                parseResult.GetValue(tagOption),
+                parseResult.GetValue(titleOption),
+                parseResult.GetValue(describeOption),
+                parseResult.GetValue(modOption)
                 );
 
         });
@@ -193,13 +215,41 @@ class Program
 
         return parseResult.Invoke();
     }
-    static uint UploadMod(uint appID, string? uploadpath, ulong[]? relyID, string? describe)
+    class ProgressBar : IProgress<float>
     {
-        uint modID;
+        float Value = 0;
+
+        public void Report(float value)
+        {
+            if (Value >= value) return;
+
+            Value = value;
+
+            Console.WriteLine(value);
+        }
+    }
+    static async void UploadMod(uint appID, string? uploadpath, ulong[]? relyID, string[]? tags, string? title, string? describe, ulong UmodID)
+    {
         SteamClient.Init(appID);
+        if (UmodID != 0) 
+        {
+            var mod = new Editor(UmodID)
+                          .ForAppId(appID)
+                          .WithTitle(title)
+                          .WithDescription(describe)
+                          .WithContent(uploadpath);
+        }
+        else
+        {
+            var mod = Editor.NewCommunityFile
+                          .ForAppId(appID)
+                          .WithTitle(title)
+                          .WithDescription(describe)
+                          .WithContent(uploadpath);
+        }
 
         SteamClient.Shutdown();
-        return modID;
+        return;
     }
     static void DownloadMod(uint appID, ulong modID, string? copypath, string? librarypath)
     {
