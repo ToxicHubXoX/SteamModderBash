@@ -17,6 +17,7 @@ using Steamworks;
 using Steamworks.Ugc;
 using System.CommandLine;
 using System.CommandLine.Parsing;
+using System.ComponentModel;
 using System.IO.MemoryMappedFiles;
 
 class Program
@@ -231,24 +232,37 @@ class Program
             Console.WriteLine(value);
         }
     }
-    static async void UploadMod(uint appID, string uploadpath, string title, string describe, ulong[]? relyIDs, string[]? tags, ulong UmodID)
+    static async void UploadMod(uint appID, string? uploadpath, string? title, string? describe, ulong[]? relyIDs, string[]? tags, ulong UmodID)
     {
         SteamClient.Init(appID);
         Editor mod;
         Item modI;
+        string visibility;
 
-        if (UmodID != 0)
-        {
-            mod = new Editor(UmodID);
-        }
-        else mod = Editor.NewCommunityFile
-                          .ForAppId(appID)
-                          .WithTitle(title)
-                          .WithDescription(describe)
-                          .WithContent(uploadpath);
+        if (UmodID != 0) mod = new Editor(UmodID);
+        else mod = Editor.NewCommunityFile.ForAppId(appID);
+
+        if (title != null) mod.WithTitle(title);
+        if (describe != null) mod.WithDescription(describe);
+        if (uploadpath != null) mod.WithContent(uploadpath);
         if (tags != null) foreach (var tag in tags) mod.WithTag(tag);
+        if (false) mod.WithChangeLog("testlog");
+        if (false) mod.WithPreviewFile("TestPreviewFile");
+        if (false) 
+            switch (visibility)
+            {
+                case "FriendsOnly": mod.WithFriendsOnlyVisibility();
+                case "Private": mod.WithPrivateVisibility();
+                case "Public": mod.WithPublicVisibility();
+                default: throw new Exception(); 
+            }
+        //if (false) mod.WithMetaData();
+        //if (false) mod.AddKeyValueTag();
+        //if (false) mod.RemoveKeyValueTags();
+        //if (false) mod.AddAdditionalPreviewFile();
+        //if (false) mod.RemoveAdditionalPreviewFile();
 
-        await mod.SubmitAsync();
+        var modR = await mod.SubmitAsync();
         modI = new Item(UmodID);
         if (relyIDs != null) foreach (var relyID in relyIDs) await modI.AddDependency(relyID);
 
