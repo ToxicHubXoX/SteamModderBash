@@ -91,12 +91,36 @@ class Program
         {
             Description = "Using a upload setting file to upload your mod more detail.",
         };
+        Option<string> visibilityOption = new("--visibility", "-v")
+        {
+            Description = "",
+        };
+        Option<string> FriendOnlyOption = new("--FriendOnly")
+        {
+            Description = "",
+        };
+        Option<string> PrivateOption = new("--Private")
+        {
+            Description = "",
+        };
+        Option<string> PublicOption = new("--Public")
+        {
+            Description = "",
+        };
+        Option<string> ChangeLogOption = new("--Change-Log", "-C")
+        {
+            Description = "",
+        };
+        Option<string> PreviewFileOption = new("--Preview-File", "-P")
+        {
+            Description = "",
+        };
+
         Option<string> SteamLibraryOption = new("--steam-library", "-l")
         {
             Description = "",
             Required = true
         };
-
         Option<ulong> modOption = new("--mod", "-m")
         {
             Description = "To specify the id of a mod in command.",
@@ -173,18 +197,25 @@ class Program
             //login setting
             ConfigureSetting(parseResult);
             uint appID = parseResult.GetValue(appOption);
-            string uploadPath = parseResult.GetValue(pathOption);
-            string title = parseResult.GetValue(pathOption);
-            string describe = parseResult.GetValue(pathOption);
+            string? uploadPath = parseResult.GetValue(pathOption);
+            string? title = parseResult.GetValue(pathOption);
+            string? describe = parseResult.GetValue(pathOption);
+            ulong[]? relyIDs = parseResult.GetValue(relyOption);
+            string[]? tags = parseResult.GetValue(tagOption);
+            string? visibility = parseResult.GetValue(visibilityOption);
+            string? changeLog = parseResult.GetValue(ChangeLogOption);
+            ulong? modID = parseResult.GetValue(modOption);
 
             UploadMod(
                 appID,
                 uploadPath,
                 title,
                 describe,
-                parseResult.GetValue(relyOption),
-                parseResult.GetValue(tagOption),
-                parseResult.GetValue(modOption)
+                relyIDs,
+                tags,
+                visibility,
+                changeLog,
+                modID.Value
                 );
 
         });
@@ -232,12 +263,13 @@ class Program
             Console.WriteLine(value);
         }
     }
-    static async void UploadMod(uint appID, string? uploadpath, string? title, string? describe, ulong[]? relyIDs, string[]? tags, ulong UmodID)
+    static async void UploadMod(uint appID, string? uploadpath, 
+        string? title, string? describe, ulong[]? relyIDs, string[]? tags, 
+        string? visibility, string? changeLog, ulong UmodID)
     {
         SteamClient.Init(appID);
         Editor mod;
         Item modI;
-        string visibility;
 
         if (UmodID != 0) mod = new Editor(UmodID);
         else mod = Editor.NewCommunityFile.ForAppId(appID);
@@ -246,14 +278,14 @@ class Program
         if (describe != null) mod.WithDescription(describe);
         if (uploadpath != null) mod.WithContent(uploadpath);
         if (tags != null) foreach (var tag in tags) mod.WithTag(tag);
-        if (false) mod.WithChangeLog("testlog");
+        if (changeLog != null) mod.WithChangeLog(changeLog);
         if (false) mod.WithPreviewFile("TestPreviewFile");
-        if (false) 
+        if (visibility != null) 
             switch (visibility)
             {
-                case "FriendsOnly": mod.WithFriendsOnlyVisibility();
-                case "Private": mod.WithPrivateVisibility();
-                case "Public": mod.WithPublicVisibility();
+                case "FriendsOnly": mod.WithFriendsOnlyVisibility();break;
+                case "Private": mod.WithPrivateVisibility(); break;
+                case "Public": mod.WithPublicVisibility(); break;
                 default: throw new Exception(); 
             }
         //if (false) mod.WithMetaData();
