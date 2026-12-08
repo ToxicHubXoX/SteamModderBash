@@ -24,7 +24,12 @@ class Program
 {
     // This program just need simple function, dont over design
 
-    static RootCommand rootCommand = new("A simple command for steam modder.");
+    static RootCommand rootCommand = new("""
+        A simple command for steam modder.
+        
+        This program just complete a few of feature, and just runing with SteamSDK.
+        That mean this command require the base software and account of Steam.
+        """);
     static string? username;
     static string? password;
     static string? authorityCode;
@@ -33,17 +38,17 @@ class Program
     {
         Option<FileInfo> SettingOption = new("--setting", "-s")
         {
-            Description = "To set a file path of environment in this time the command running.",
+            Description = "To set a file path of environment in this time the command running.(not complete)",
             Required = true
         };
         Option<string> userOption = new("--user", "-u")
         {
-            Description = "To set the username in this time command running.",
+            Description = "To set the username in this time command running.(not complete)",
             Required = true
         };
         Option<string> passwordOption = new("--password", "-p")
         {
-            Description = "To set password of the user in this time command running.",
+            Description = "To set password of the user in this time command running.(not complete)",
             Required = true
         };
         Option<string> authOption = new("--auth", "-a")
@@ -60,7 +65,7 @@ class Program
             Description = "To specify the id of a app in command.",
             Required = true
         };
-        Option<string> pathOption = new("--path", "-P")
+        Option<DirectoryInfo> pathOption = new("--path", "-P")
         {
             Description = "To set the saving path of your mod.",
             Required = true
@@ -93,32 +98,32 @@ class Program
         };
         Option<string> visibilityOption = new("--visibility", "-v")
         {
-            Description = "",
+            Description = "To set visibility of workshop project.",
         };
         Option<string> FriendOnlyOption = new("--FriendOnly")
         {
-            Description = "",
+            Description = "To set visibility of workshop project to FriendOnly.",
         };
         Option<string> PrivateOption = new("--Private")
         {
-            Description = "",
+            Description = "To set visibility of workshop project to Private.",
         };
         Option<string> PublicOption = new("--Public")
         {
-            Description = "",
+            Description = "To set visibility of workshop project to Public.",
         };
-        Option<string> ChangeLogOption = new("--Change-Log", "-C")
+        Option<string> ChangeLogOption = new("--ChangeLog", "-C")
         {
-            Description = "",
+            Description = "To set Change Log about update of workshop project.",
         };
-        Option<string> PreviewFileOption = new("--Preview-File", "-P")
+        Option<FileInfo> PreviewFileOption = new("--PreviewFile", "-P")
         {
-            Description = "",
+            Description = "To set PreviewFile of workshop project.",
         };
 
-        Option<string> SteamLibraryOption = new("--steam-library", "-l")
+        Option<DirectoryInfo> SteamLibraryOption = new("--steamLibrary", "-L")
         {
-            Description = "",
+            Description = "To specify path of Steam Library about download of you want download",
             Required = true
         };
         Option<ulong> modOption = new("--mod", "-m")
@@ -152,7 +157,8 @@ class Program
         Command uploadCommand = new("upload", """
             To upload the selected local project file. 
             """) 
-        { pathOption, relyOption, tagOption, titleOption, describeOption, uploadSettingOption, modOption };
+        { pathOption, relyOption, tagOption, titleOption, describeOption, uploadSettingOption,
+            visibilityOption, FriendOnlyOption, PrivateOption, PublicOption, ChangeLogOption, modOption };
         uploadCommand.Aliases.Add("update");
         Command downloadCommand = new("download", """
             To download the mod that you specified. (not complete)
@@ -196,40 +202,56 @@ class Program
         {
             //login setting
             ConfigureSetting(parseResult);
+
             uint appID = parseResult.GetValue(appOption);
-            string? uploadPath = parseResult.GetValue(pathOption);
-            string? title = parseResult.GetValue(pathOption);
-            string? describe = parseResult.GetValue(pathOption);
+            DirectoryInfo? uploadPath = parseResult.GetValue(pathOption);
+            string? title = parseResult.GetValue(titleOption);
+            string? describe = parseResult.GetValue(describeOption);
             ulong[]? relyIDs = parseResult.GetValue(relyOption);
             string[]? tags = parseResult.GetValue(tagOption);
             string? visibility = parseResult.GetValue(visibilityOption);
             string? changeLog = parseResult.GetValue(ChangeLogOption);
+            FileInfo? preciveFile = parseResult.GetValue(PreviewFileOption);
             ulong? modID = parseResult.GetValue(modOption);
 
-            UploadMod(
-                appID,
-                uploadPath,
-                title,
-                describe,
-                relyIDs,
-                tags,
-                visibility,
-                changeLog,
-                modID.Value
-                );
+            try
+            {
+                UploadMod(
+                    appID,
+                    uploadPath,
+                    title,
+                    describe,
+                    relyIDs,
+                    tags,
+                    visibility,
+                    changeLog,
+                    preciveFile,
+                    modID
+                    );
+            }
+            finally
+            {
+                SteamClient.Shutdown();
+            }
 
         });
         downloadCommand.SetAction(parseResult =>
         {
             //login setting
             ConfigureSetting(parseResult);
-
-            DownloadMod(
-                parseResult.GetValue(appOption),
-                parseResult.GetValue(modOption), 
-                parseResult.GetValue(pathOption),
-                parseResult.GetValue(SteamLibraryOption)
-                );
+            try
+            {
+                DownloadMod(
+                    parseResult.GetValue(appOption),
+                    parseResult.GetValue(modOption), 
+                    parseResult.GetValue(pathOption),
+                    parseResult.GetValue(SteamLibraryOption)
+                    );
+            }
+            finally
+            {
+                SteamClient.Shutdown();
+            }
 
             return 0;
         });
@@ -263,23 +285,23 @@ class Program
             Console.WriteLine(value);
         }
     }
-    static async void UploadMod(uint appID, string? uploadpath, 
+    static async void UploadMod(uint appID, DirectoryInfo? uploadpath, 
         string? title, string? describe, ulong[]? relyIDs, string[]? tags, 
-        string? visibility, string? changeLog, ulong UmodID)
+        string? visibility, string? changeLog, FileInfo? PreviewFile, ulong? UmodID)
     {
         SteamClient.Init(appID);
         Editor mod;
         Item modI;
 
-        if (UmodID != 0) mod = new Editor(UmodID);
+        if (UmodID != null && UmodID.Value != 0) mod = new Editor(UmodID.Value);
         else mod = Editor.NewCommunityFile.ForAppId(appID);
 
         if (title != null) mod.WithTitle(title);
         if (describe != null) mod.WithDescription(describe);
-        if (uploadpath != null) mod.WithContent(uploadpath);
+        if (uploadpath != null) mod.WithContent(uploadpath.FullName);
         if (tags != null) foreach (var tag in tags) mod.WithTag(tag);
         if (changeLog != null) mod.WithChangeLog(changeLog);
-        if (false) mod.WithPreviewFile("TestPreviewFile");
+        if (PreviewFile != null) mod.WithPreviewFile(PreviewFile.FullName);
         if (visibility != null) 
             switch (visibility)
             {
@@ -295,22 +317,23 @@ class Program
         //if (false) mod.RemoveAdditionalPreviewFile();
 
         var modR = await mod.SubmitAsync();
-        modI = new Item(UmodID);
+
+        modI = new Item(modR.FileId);
         if (relyIDs != null) foreach (var relyID in relyIDs) await modI.AddDependency(relyID);
 
         SteamClient.Shutdown();
         return;
     }
-    static void DownloadMod(uint appID, ulong modID, string? copypath, string? librarypath)
+    static void DownloadMod(uint appID, ulong modID, DirectoryInfo? copypath, DirectoryInfo? librarypath)
     {
         SteamClient.Init(appID);
 
-        if (librarypath == null || File.Exists(librarypath)) librarypath = @"C:\SteamLibary\";
+        if (librarypath == null || !Directory.Exists(librarypath.FullName)) librarypath = new DirectoryInfo(@"C:\SteamLibary\");
 
         if (copypath != null) 
         { 
             SteamUGC.DownloadAsync(modID);
-            MoveModFile(appID, modID, copypath, librarypath);
+            MoveModFile(appID, modID, copypath.FullName, librarypath.FullName);
         }
         else SteamUGC.Download(modID);
         SteamClient.Shutdown();
