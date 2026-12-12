@@ -19,6 +19,7 @@ using System.CommandLine;
 using System.CommandLine.Parsing;
 using System.ComponentModel;
 using System.IO.MemoryMappedFiles;
+using System.Threading.Tasks;
 
 class Program
 {
@@ -121,6 +122,10 @@ class Program
             Description = "To set PreviewFile of workshop project.",
         };
 
+        Option<DirectoryInfo> downloadPathOption = new("--path", "-P")
+        {
+            Description = "To set the saving path of your mod."
+        };
         Option<DirectoryInfo> SteamLibraryOption = new("--steamLibrary", "-L")
         {
             Description = "To specify path of Steam Library about download of you want download",
@@ -163,7 +168,7 @@ class Program
         Command downloadCommand = new("download", """
             To download the mod that you specified. (not complete)
             """)
-        { appOption, modOption, pathOption };
+        { appOption, modOption, downloadPathOption };
         Command workshopCommand = new("workshop", """
             To check existing info about you in the worksop you specified. (not complete)
             """) 
@@ -171,11 +176,15 @@ class Program
 
         Action<CommandResult> SettingSourceValidator = result =>
         {
+            short time = 0;
             bool SettingFile = (result.GetResult(SettingOption) == null);
             bool UserPass = (result.GetResult(userOption) == null || result.GetResult(passwordOption) == null);
             bool AuthCode = (result.GetResult(authOption) == null);
+            if (!SettingFile) time += 1;
+            if (!UserPass) time += 1;
+            if (!AuthCode) time += 1;
 
-            if (SettingFile && UserPass && AuthCode) result.AddError("Please choose one way of options type to input in [--setting], [--user, --password], [--auth] and [--SDK].");
+            if (time > 1) result.AddError("Please choose one way of options type to input in [--setting], [--user, --password], [--auth] and [--SDK].");
         };
         uploadCommand.Validators.Add(SettingSourceValidator);
         downloadCommand.Validators.Add(SettingSourceValidator);
@@ -269,7 +278,7 @@ class Program
         
 
         ParseResult parseResult = rootCommand.Parse(args);
-
+        Console.WriteLine("insert point");
         return parseResult.Invoke();
     }
     class ProgressBar : IProgress<float>
@@ -324,19 +333,39 @@ class Program
         SteamClient.Shutdown();
         return;
     }
-    static void DownloadMod(uint appID, ulong modID, DirectoryInfo? copypath, DirectoryInfo? librarypath)
+    static async void DownloadMod(uint appID, ulong modID, DirectoryInfo? copypath, DirectoryInfo? librarypath)
     {
+        Console.WriteLine("Start");
         SteamClient.Init(appID);
 
         if (librarypath == null || !Directory.Exists(librarypath.FullName)) librarypath = new DirectoryInfo(@"C:\SteamLibary\");
 
-        if (copypath != null) 
-        { 
-            SteamUGC.DownloadAsync(modID);
-            MoveModFile(appID, modID, copypath.FullName, librarypath.FullName);
+        string ReturnDisplay = null;
+        var itemInfo = await Item.GetAsync(modID);
+        if (itemInfo?.IsDownloading == true) ReturnDisplay = "IsDownloading";
+        if (itemInfo?.IsInstalled == true) ReturnDisplay = "IsInstalled";
+
+        if (ReturnDisplay == null) {
+            if (copypath != null)
+            {
+                SteamUGC.DownloadAsync(modID);
+                MoveModFile(appID, modID, copypath.FullName, librarypath.FullName);
+            }
+            else SteamUGC.Download(modID);
+        
+            itemInfo = await Item.GetAsync(modID);
+            if (itemInfo?.IsDownloading == true) ReturnDisplay = "IsDownloading";
         }
-        else SteamUGC.Download(modID);
+        Console.WriteLine(ReturnDisplay);
+        //Console.WriteLine($"Title: {itemInfo?.Title}");
+        //Console.WriteLine($"IsInstalled: {itemInfo?.IsInstalled}");
+        //Console.WriteLine($"IsDownloading: {itemInfo?.IsDownloading}");
+        //Console.WriteLine($"IsDownloadPending: {itemInfo?.IsDownloadPending}");
+        //Console.WriteLine($"IsSubscribed: {itemInfo?.IsSubscribed}");
+        //Console.WriteLine($"NeedsUpdate: {itemInfo?.NeedsUpdate}");
+        //Console.WriteLine($"Description: {itemInfo?.Description}");
         SteamClient.Shutdown();
+        //Console.WriteLine("Finish");
     }
     static void CheckWorkshop()
     {
