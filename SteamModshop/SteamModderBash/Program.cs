@@ -281,19 +281,10 @@ class Program
         Console.WriteLine("insert point");
         return parseResult.Invoke();
     }
-    class ProgressBar : IProgress<float>
-    {
-        float Value = 0;
 
-        public void Report(float value)
-        {
-            if (Value >= value) return;
-
-            Value = value;
-
-            Console.WriteLine(value);
-        }
-    }
+    /*
+     * A core function of Upload Command 
+     */
     static async void UploadMod(uint appID, DirectoryInfo? uploadpath, 
         string? title, string? describe, ulong[]? relyIDs, string[]? tags, 
         string? visibility, string? changeLog, FileInfo? PreviewFile, ulong? UmodID)
@@ -333,48 +324,47 @@ class Program
         SteamClient.Shutdown();
         return;
     }
-    static async Task<string?> CheckModStatus(ulong modID)
-    {
-        Task getInfo = Item.GetAsync(modID);
-        await getInfo.WaitAsync(TimeSpan.FromSeconds(5));
-        var itemInfo = await g;
-        if (itemInfo?.IsDownloading == true) return"IsDownloading";
-        if (itemInfo?.IsInstalled == true) return "IsInstalled";
-        return null;
-    }
+
+    /*
+     * A core function of Download Command 
+     */
     static async void DownloadMod(uint appID, ulong modID, DirectoryInfo? copypath, DirectoryInfo? librarypath)
     {
-        Console.WriteLine("Start");
+        //Console.WriteLine("Start");
         SteamClient.Init(appID);
 
         if (librarypath == null || !Directory.Exists(librarypath.FullName)) librarypath = new DirectoryInfo(@"C:\SteamLibary\");
 
-        string? ReturnDisplay = null;
+
+        // Try to get modInfo
+        Item? modInfo;
         try
         {
-            ReturnDisplay = CheckModStatus(modID).Result;
+            modInfo = Item.GetAsync(modID).WaitAsync(TimeSpan.FromSeconds(5)).Result;
         }
-        catch (Exception ex) { }
+        catch (TimeoutException e)
+        {
+            throw new TimeoutException("Connect Timeout Failed, Pleace make sure your Network and Steam is running");
+        }
+
+        string? ReturnDisplay = null;
+        if (modInfo?.IsDownloading == true) ReturnDisplay = "Downloading";
+        if (modInfo?.IsInstalled == true) ReturnDisplay = "Installed";
 
         if (ReturnDisplay == null) {
+            Console.WriteLine("Download Start");
             if (copypath != null)
             {
-                SteamUGC.DownloadAsync(modID);
-                MoveModFile(appID, modID, copypath.FullName, librarypath.FullName);
+                Console.WriteLine($"Wait for Download");
+                Console.WriteLine($"Downloaded: {SteamUGC.DownloadAsync(modID)}");
             }
             else SteamUGC.Download(modID);
-        
         }
-        Console.WriteLine(ReturnDisplay);
-        //Console.WriteLine($"Title: {itemInfo?.Title}");
-        //Console.WriteLine($"IsInstalled: {itemInfo?.IsInstalled}");
-        //Console.WriteLine($"IsDownloading: {itemInfo?.IsDownloading}");
-        //Console.WriteLine($"IsDownloadPending: {itemInfo?.IsDownloadPending}");
-        //Console.WriteLine($"IsSubscribed: {itemInfo?.IsSubscribed}");
-        //Console.WriteLine($"NeedsUpdate: {itemInfo?.NeedsUpdate}");
-        //Console.WriteLine($"Description: {itemInfo?.Description}");
+        else Console.WriteLine($"Mod Status: {ReturnDisplay}");
+
+        if (copypath != null) MoveModFile(appID, modID, copypath.FullName, librarypath.FullName);
+
         SteamClient.Shutdown();
-        //Console.WriteLine("Finish");
     }
     static void CheckWorkshop()
     {
