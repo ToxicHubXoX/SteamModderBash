@@ -333,6 +333,15 @@ class Program
         SteamClient.Shutdown();
         return;
     }
+    static async Task<string?> CheckModStatus(ulong modID)
+    {
+        Task getInfo = Item.GetAsync(modID);
+        await getInfo.WaitAsync(TimeSpan.FromSeconds(5));
+        var itemInfo = await g;
+        if (itemInfo?.IsDownloading == true) return"IsDownloading";
+        if (itemInfo?.IsInstalled == true) return "IsInstalled";
+        return null;
+    }
     static async void DownloadMod(uint appID, ulong modID, DirectoryInfo? copypath, DirectoryInfo? librarypath)
     {
         Console.WriteLine("Start");
@@ -340,10 +349,12 @@ class Program
 
         if (librarypath == null || !Directory.Exists(librarypath.FullName)) librarypath = new DirectoryInfo(@"C:\SteamLibary\");
 
-        string ReturnDisplay = null;
-        var itemInfo = await Item.GetAsync(modID);
-        if (itemInfo?.IsDownloading == true) ReturnDisplay = "IsDownloading";
-        if (itemInfo?.IsInstalled == true) ReturnDisplay = "IsInstalled";
+        string? ReturnDisplay = null;
+        try
+        {
+            ReturnDisplay = CheckModStatus(modID).Result;
+        }
+        catch (Exception ex) { }
 
         if (ReturnDisplay == null) {
             if (copypath != null)
@@ -353,8 +364,6 @@ class Program
             }
             else SteamUGC.Download(modID);
         
-            itemInfo = await Item.GetAsync(modID);
-            if (itemInfo?.IsDownloading == true) ReturnDisplay = "IsDownloading";
         }
         Console.WriteLine(ReturnDisplay);
         //Console.WriteLine($"Title: {itemInfo?.Title}");
