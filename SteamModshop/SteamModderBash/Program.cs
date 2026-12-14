@@ -124,7 +124,7 @@ class Program
 
         Option<DirectoryInfo> downloadPathOption = new("--path", "-P")
         {
-            Description = "To set the saving path of your mod."
+            Description = "To set the saving path of you wanna download mod."
         };
         Option<DirectoryInfo> SteamLibraryOption = new("--steamLibrary", "-L")
         {
@@ -160,7 +160,7 @@ class Program
             Example: smb set -u [usename] -p [password] -s [saveFile/settingFile] 
             """);
         Command uploadCommand = new("upload", """
-            To upload the selected local project file. 
+            To upload the selected local mod project file. 
             """) 
         { pathOption, relyOption, tagOption, titleOption, describeOption, uploadSettingOption,
             visibilityOption, FriendOnlyOption, PrivateOption, PublicOption, ChangeLogOption, modOption };
@@ -268,6 +268,7 @@ class Program
         {
             //login setting
             ConfigureSetting(parseResult);
+            CheckWorkshop();
 
         });
 
@@ -321,7 +322,6 @@ class Program
         modI = new Item(modR.FileId);
         if (relyIDs != null) foreach (var relyID in relyIDs) await modI.AddDependency(relyID);
 
-        SteamClient.Shutdown();
         return;
     }
 
@@ -363,8 +363,6 @@ class Program
         else Console.WriteLine($"Mod Status: {ReturnDisplay}");
 
         if (copypath != null) MoveModFile(appID, modID, copypath.FullName, librarypath.FullName);
-
-        SteamClient.Shutdown();
     }
     static void CheckWorkshop()
     {
@@ -410,4 +408,3 @@ class Program
         Directory.Move(Opath, movePath+$"{modID}");
     }
 }
-
