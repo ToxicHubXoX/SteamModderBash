@@ -368,7 +368,6 @@ class Program
     {
 
     }
-
     static bool EnvCheck(ParseResult parseResult, Option<FileInfo> SettingOption)
     {
         FileInfo? extS = parseResult.GetValue(SettingOption);

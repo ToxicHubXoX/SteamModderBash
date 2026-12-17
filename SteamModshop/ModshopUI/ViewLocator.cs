@@ -3,8 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using ModshopUI.ViewModels;
-using System.CommandLine;
-using System.CommandLine.Parsing;
 
 namespace ModshopUI;
 
