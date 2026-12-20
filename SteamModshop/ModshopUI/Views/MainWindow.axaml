@@ -33,7 +33,7 @@
 			<Button Content="ShortcutFunction3"/>
 		</StackPanel>
 		<!--Content-->
-		<ContentControl Grid.Row="1" Grid.Column="1" Content="{Binding CurrentPage}" />
+		<ContentControl Grid.Row="1" Grid.Column="1" Content="{Binding CurrentPage}" />	
 		<!--BottomBar-->
 		<StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="8">
 			<Button Content="BottomBar"/>
