@@ -19,7 +19,7 @@
     </Design.DataContext>
 	<Grid ShowGridLines="True" Margin="5"
 			  ColumnDefinitions="120, Auto"
-			  RowDefinitions="1*, 5*, 1*">
+			  RowDefinitions="100, 7*, 80">
 		<!--TopSideBar/NaviBar-->
 		<StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8" Margin="8">
 			<Button Content="Home" Command="{Binding GoHomeCommand}" />
@@ -35,7 +35,7 @@
 		<!--Content-->
 		<ContentControl Grid.Row="1" Grid.Column="1" Content="{Binding CurrentPage}" />	
 		<!--BottomBar-->
-		<StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="8">
+		<StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Center">
 			<Button Content="BottomBar"/>
 		</StackPanel>
 	</Grid>

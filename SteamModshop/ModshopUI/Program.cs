@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using System;
+using System.IO;
 
 namespace ModshopUI;
 
@@ -20,5 +21,7 @@ sealed class Program
             .WithDeveloperTools()
 #endif
             .WithInterFont()
-            .LogToTrace();
+            .LogToTrace()
+            //.LogToTextWriter(File.CreateText("_Log.txt"))
+            ;
 }
