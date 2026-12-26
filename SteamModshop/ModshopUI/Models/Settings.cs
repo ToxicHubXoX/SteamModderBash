@@ -1,4 +1,5 @@
-﻿using System;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,12 +9,37 @@ namespace ModshopUI.Models
 {
     public enum APILanguage
     {
-        arabic, bulgarian, schinese, tchinese, czech,
-        danish, dutch, english, finnish, french,
-        german, greek, hungarian, indonesian, italian,
-        japanese, koreana, malay, norwegian, polish, 
-        portuguese, brazilian, romanian, russian, spanish,
-        latam, swedish, thai, turkish, ukrainian, vietnamese
+        arabic = 0,
+        bulgarian = 1,
+        schinese = 2,
+        tchinese = 3,
+        czech = 4,
+        danish = 5,
+        dutch = 6,
+        english = 7,
+        finnish = 8,
+        french = 9,
+        german = 10,
+        greek = 11,
+        hungarian = 12,
+        indonesian = 13,
+        italian = 14,
+        japanese = 15,
+        koreana = 16,
+        malay = 17,
+        norwegian = 18,
+        polish = 19,
+        portuguese = 20,
+        brazilian = 21,
+        romanian = 22,
+        russian = 23,
+        spanish = 24,
+        latam = 25,
+        swedish = 26,
+        thai = 27,
+        turkish = 28,
+        ukrainian = 29,
+        vietnamese = 30
     }
     public struct APILanguageCode
     {
@@ -24,6 +50,8 @@ namespace ModshopUI.Models
             this = default(APILanguageCode);
             this._lang = lang;
         }
+
+        public static APILanguageCode defaultLanguage => new APILanguageCode(APILanguage.english);
         public APILanguageCode Change(APILanguage lang)
         {
             this._lang = lang;
@@ -109,11 +137,60 @@ namespace ModshopUI.Models
             }
             throw new Exception("Unexpect Exception");
         }
+        public static APILanguageCode FromString(string lang)
+        {
+            switch (lang)
+            {
+                case "arabic": { return new(APILanguage.arabic); }
+                case "bulgarian": { return new(APILanguage.bulgarian); }
+                case "schinese": { return new(APILanguage.schinese); }
+                case "tchinese": { return new(APILanguage.tchinese); }
+                case "czech": { return new(APILanguage.czech); }
+                case "danish": { return new(APILanguage.danish); }
+                case "dutch": { return new(APILanguage.dutch); }
+                case "english": { return new(APILanguage.english); }
+                case "finnish": { return new(APILanguage.finnish); }
+                case "french": { return new(APILanguage.french); }
+                case "german": { return new(APILanguage.german); }
+                case "greek": { return new(APILanguage.greek); }
+                case "hungarian": { return new(APILanguage.hungarian); }
+                case "indonesian": { return new(APILanguage.indonesian); }
+                case "italian": { return new(APILanguage.italian); }
+                case "japanese": { return new(APILanguage.japanese); }
+                case "koreana": { return new(APILanguage.koreana); }
+                case "malay": { return new(APILanguage.malay); }
+                case "norwegian": { return new(APILanguage.norwegian); }
+                case "polish": { return new(APILanguage.polish); }
+                case "portuguese": { return new(APILanguage.portuguese); }
+                case "brazilian": { return new(APILanguage.brazilian); }
+                case "romanian": { return new(APILanguage.romanian); }
+                case "russian": { return new(APILanguage.russian); }
+                case "spanish": { return new(APILanguage.spanish); }
+                case "latam": { return new(APILanguage.latam); }
+                case "swedish": { return new(APILanguage.swedish); }
+                case "thai": { return new(APILanguage.thai); }
+                case "turkish": { return new(APILanguage.turkish); }
+                case "ukrainian": { return new(APILanguage.ukrainian); }
+                case "vietnamese": { return new(APILanguage.vietnamese); }
+            }
+            throw new Exception("Unexpect Exception");
+        }
     }
     public class Settings
     {
-        private APILanguageCode _language;
+        private APILanguageCode _appLanguage;
+        public APILanguageCode AppLanguage { get => _appLanguage; private set { _appLanguage = value; } }
 
-        public APILanguageCode AppLanguage { get => _language; private set { _language = value; } }
+        public Settings(string Language)
+        {
+            AppLanguage = APILanguageCode.FromString(Language);
+        }
+        public static Settings ReadSettings()
+        {
+            //Read Logical
+
+            return new Settings("");
+        }
+        
     }
 }
